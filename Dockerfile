@@ -17,7 +17,7 @@
 # ci-dessous au lieu de construire avec une version vide.
 #
 # Pas d'ARG ALPINE_VERSION : la base est epinglee tag@sha256 en dur sur les
-# FROM, et --check compare ce tag a .alpine de versions.json.
+# FROM, seule source de sa version.
 ARG SURICATA_VERSION
 
 # ---------- Stage 1 : builder ----------------------------------------
