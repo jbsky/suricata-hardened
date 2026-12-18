@@ -184,13 +184,28 @@ RUN PYV="$(python3 -c 'import sys; print("%d.%d" % sys.version_info[:2])')" \
 # path that does not exist, and a resolver that brings them back must not
 # reach the final image.
 #
-# pyyaml is not pinned: pip takes the latest. Up to 6.0.3 it had no cp315
-# musl wheel and fell back to the pure-Python parser; 6.0.4 (resolved on
-# 2026-11-25) builds `yaml/_yaml.*.so` against libyaml (`yaml.__with_libyaml__`
-# is True), so the image carries one more ELF -- its closure (libyaml, from the
-# `yaml` package of prep) is checked by build-push like every other ELF, and
-# image.manifest lists it.
-RUN pip install --no-cache-dir suricata-update
+# Both are pinned with their sha256 in requirements.txt. Unpinned, pyyaml 6.0.5
+# changed the image without any commit, the manifest gate rightly refused it,
+# and nothing was published from 2026-12-16 on -- a HIGH busybox fix included.
+# Since 6.0.4 its cp315 musl wheel ships `yaml/_yaml.*.so`, built against
+# libyaml: its closure (the `yaml` package of prep) is checked by build-push.
+#
+# suricata-update only exists as a source archive. pip would build it in an
+# isolated environment, with whatever setuptools is the latest and no hash
+# check: the build tool comes from requirements-build.txt instead, in a venv
+# that never reaches the image. The install then runs offline, by name and not
+# by path (a path would leave a direct_url.json in site-packages).
+COPY requirements.txt requirements-build.txt /tmp/req/
+RUN python3 -m venv /opt/build \
+ && /opt/build/bin/pip install --no-cache-dir --require-hashes --no-deps \
+      --only-binary :all: -r /tmp/req/requirements-build.txt \
+ && /opt/build/bin/pip wheel --no-cache-dir --require-hashes --no-deps \
+      --no-build-isolation --only-binary pyyaml \
+      -r /tmp/req/requirements.txt -w /tmp/wheels \
+ && sed -n 's/^\([a-z][a-z0-9-]*==[^ ]*\).*/\1/p' /tmp/req/requirements.txt > /tmp/req/noms.txt \
+ && pip install --no-cache-dir --no-index --find-links /tmp/wheels --no-deps \
+      -r /tmp/req/noms.txt \
+ && pip check
 
 # ---------- Stage 3 : prep (assemble runtime filesystem) -------------
 FROM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS prep

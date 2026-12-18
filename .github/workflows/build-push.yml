@@ -21,6 +21,8 @@ on:
       - 'go.mod'
       # cle OISF : copiee dans l'image, donc entree du build (et du compteur de revision)
       - 'oisf.gpg.asc'
+      - 'requirements.txt'
+      - 'requirements-build.txt'
       - 'versions.json'
       - 'image.manifest'
       - '.github/hardened-ci.json'

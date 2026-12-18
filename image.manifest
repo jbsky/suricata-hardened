@@ -132,7 +132,7 @@ count 4 usr/local/lib/python3.15/pathlib/
 count 61 usr/local/lib/python3.15/profiling/
 count 5 usr/local/lib/python3.15/re/
 count 1 usr/local/lib/python3.15/site-packages/_yaml/
-count 7 usr/local/lib/python3.15/site-packages/pyyaml-6.0.4.dist-info/
+count 8 usr/local/lib/python3.15/site-packages/pyyaml-6.0.4.dist-info/
 count 47 usr/local/lib/python3.15/site-packages/suricata/
 count 8 usr/local/lib/python3.15/site-packages/suricata_update-1.3.3.dist-info/
 count 2 usr/local/lib/python3.15/string/
