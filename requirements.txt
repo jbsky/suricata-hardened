@@ -1,7 +1,7 @@
 # Paquets Python embarques dans l'image, epingles avec leur sha256 (pip
 # --require-hashes) : rien ne bouge dans site-packages sans un commit, et
-# image.manifest se regenere dans ce meme commit. Une version publiee depuis
-# moins de 14 jours attend.
+# image.manifest se regenere dans ce meme commit. python-watch les monte, 14
+# jours apres leur publication.
 #
 # suricata-update n'est publie qu'en archive source ; pyyaml vient en roue
 # musllinux x86_64 pour la mineure Python du Dockerfile (cp315), a changer avec
