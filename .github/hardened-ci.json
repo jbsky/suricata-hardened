@@ -9,6 +9,8 @@
     "init.go",
     "go.mod",
     "oisf.gpg.asc",
+    "requirements.txt",
+    "requirements-build.txt",
     "scripts/",
     "versions.json"
   ],
