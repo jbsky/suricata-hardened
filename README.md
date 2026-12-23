@@ -19,7 +19,9 @@ and a static Go init. Meant for an inline IPS in NFQUEUE mode on VyOS.
 - **libhtp**: built separately from its release tarball, sha256 pinned in
   [`versions.json`](versions.json).
 - **`suricata-update` and `suricatasc`**: installed with pip on the official
-  `python:3.15-alpine` image (`pybuilder` stage), whose interpreter and pruned
+  `python:3.15-alpine` image (`pybuilder` stage). `suricata-update` is built
+  from the copy bundled in the signed Suricata tarball, not from PyPI, where
+  OISF stopped publishing it after 1.3.3. The interpreter and pruned
   standard library are copied into the final image. Embedded since 8.0.5, <!-- version-fixe -->
   they make the former separate image `jbsky/suricata-updater` obsolete.
 

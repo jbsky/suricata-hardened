@@ -179,7 +179,7 @@ RUN PYV="$(python3 -c 'import sys; print("%d.%d" % sys.version_info[:2])')" \
 # transitive picks are part of the attack surface. python:3.15-alpine bundles
 # nothing but pip 26.2.1 -- setuptools and the msgpack that pip once resolved
 # (CVE-2025-47273, GHSA-6v7p-g79w-8964) are no longer there -- and
-# suricata-update 1.3.3 declares exactly one dependency, pyyaml. The purge in
+# suricata-update declares exactly one dependency, pyyaml. The purge in
 # the prep stage still names setuptools and msgpack: `rm -rf` is silent on a
 # path that does not exist, and a resolver that brings them back must not
 # reach the final image.
@@ -190,22 +190,38 @@ RUN PYV="$(python3 -c 'import sys; print("%d.%d" % sys.version_info[:2])')" \
 # Since 6.0.4 its cp315 musl wheel ships `yaml/_yaml.*.so`, built against
 # libyaml: its closure (the `yaml` package of prep) is checked by build-push.
 #
-# suricata-update only exists as a source archive. pip would build it in an
-# isolated environment, with whatever setuptools is the latest and no hash
-# check: the build tool comes from requirements-build.txt instead, in a venv
-# that never reaches the image. The install then runs offline, by name and not
-# by path (a path would leave a direct_url.json in site-packages).
+# suricata-update comes from the Suricata tarball, whose signature the builder
+# stage checked: OISF stopped publishing it on PyPI after 1.3.3, so a PyPI pin
+# could no longer follow its security fixes (CVE-2026-63347, fixed in the
+# 1.3.8 that Suricata 8.0.9 bundles). Its version now moves with Suricata's.
+# pip would build it in an isolated environment, with whatever setuptools is
+# the latest and no hash check: the build tool comes from requirements-build.txt
+# instead, in a venv that never reaches the image. The install then runs
+# offline, by name and not by path (a path would leave a direct_url.json in
+# site-packages).
 COPY requirements.txt requirements-build.txt /tmp/req/
+COPY --from=builder /src/suricata/suricata-update /tmp/suricata-update
 RUN python3 -m venv /opt/build \
  && /opt/build/bin/pip install --no-cache-dir --require-hashes --no-deps \
       --only-binary :all: -r /tmp/req/requirements-build.txt \
  && /opt/build/bin/pip wheel --no-cache-dir --require-hashes --no-deps \
-      --no-build-isolation --only-binary pyyaml \
-      -r /tmp/req/requirements.txt -w /tmp/wheels \
+      --only-binary :all: -r /tmp/req/requirements.txt -w /tmp/wheels \
+ && /opt/build/bin/pip wheel --no-cache-dir --no-deps --no-build-isolation \
+      /tmp/suricata-update -w /tmp/wheels \
  && sed -n 's/^\([a-z][a-z0-9-]*==[^ ]*\).*/\1/p' /tmp/req/requirements.txt > /tmp/req/noms.txt \
+ && echo suricata-update >> /tmp/req/noms.txt \
  && pip install --no-cache-dir --no-index --find-links /tmp/wheels --no-deps \
       -r /tmp/req/noms.txt \
  && pip check
+
+# Guard: the installed suricata-update is the bundled one (see above).
+RUN want="$(sed -n 's/^version = "\(.*\)"$/\1/p' /tmp/suricata-update/suricata/update/version.py)" \
+ && have="$(python3 -c 'from importlib.metadata import version; print(version("suricata-update"))')" \
+ && test -n "${want}" \
+ && if [ "${have}" != "${want}" ]; then \
+      echo "ERREUR: suricata-update ${have} installe, l'archive Suricata embarque ${want}." >&2; \
+      exit 1; \
+    fi
 
 # ---------- Stage 3 : prep (assemble runtime filesystem) -------------
 FROM alpine:3.25@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS prep
@@ -272,7 +288,7 @@ COPY --from=pybuilder /usr/local/bin/suricata-update /usr/local/bin/suricata-upd
 #     it (suricata-update needs pyyaml and nothing else). The .pth file goes
 #     with it: it runs `import _distutils_hack` at every interpreter start, so
 #     leaving it behind buys a traceback on stderr forever.
-#   msgpack -- 1 Mo, not a dependency of suricata-update 1.3.3 and imported
+#   msgpack -- 1 Mo, not a dependency of suricata-update and imported
 #     nowhere in the image.
 #   tkinter / curses / sqlite3 -- their C modules are deleted a few lines below
 #     because the libraries they need have no business in a Suricata image.
