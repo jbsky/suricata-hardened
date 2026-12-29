@@ -6,5 +6,5 @@
 # pyyaml vient en roue musllinux x86_64 pour la mineure Python du Dockerfile
 # (cp315), a changer avec elle. suricata-update n'est plus ici : il vient de
 # l'archive Suricata verifiee (cf. Dockerfile, stage pybuilder).
-pyyaml==6.0.4 \
-    --hash=sha256:2c11be5ab4d9f603a598b5ce93a2064ae38087bdf1b384c5397170054cda4e36
+pyyaml==6.0.5 \
+    --hash=sha256:54a8ddd7e0eb8eff9fa26b201b0fd21c004c3d7f35b3763a037f56479880e089
